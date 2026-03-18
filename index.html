@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Demo: Previsão de Demanda Hospitalar (SUS)</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Inter', 'Segoe UI', Roboto, sans-serif;
+            margin: 0;
+            background: #f8fafc;
+            color: #0f172a;
+            line-height: 1.5;
+        }
+        header {
+            background: linear-gradient(135deg, #0b2b4f 0%, #0f3b5e 100%);
+            color: white;
+            padding: 2rem 2rem 2.5rem 2rem;
+            text-align: center;
+            border-bottom-left-radius: 30px;
+            border-bottom-right-radius: 30px;
+            box-shadow: 0 10px 25px -5px rgba(0,0,0,0.2);
+        }
+        header h1 {
+            font-size: 2.5rem;
+            font-weight: 600;
+            margin: 0 0 0.5rem 0;
+            letter-spacing: -0.02em;
+        }
+        header p {
+            font-size: 1.2rem;
+            max-width: 800px;
+            margin: 0 auto;
+            opacity: 0.9;
+            font-weight: 300;
+        }
+        .container {
+            max-width: 1200px;
+            margin: -1.5rem auto 2rem auto;
+            padding: 0 20px;
+            position: relative;
+        }
+        .card {
+            background: white;
+            border-radius: 24px;
+            padding: 25px 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.05);
+            border: 1px solid rgba(203, 213, 225, 0.4);
+            transition: box-shadow 0.2s;
+        }
+        .card:hover {
+            box-shadow: 0 15px 35px rgba(0,40,80,0.1);
+        }
+        .card h2 {
+            font-size: 1.6rem;
+            font-weight: 500;
+            margin-top: 0;
+            margin-bottom: 0.75rem;
+            color: #0b2b4f;
+            border-bottom: 3px solid #b9d5f0;
+            padding-bottom: 0.6rem;
+            display: inline-block;
+        }
+        .card h3 {
+            font-size: 1.2rem;
+            font-weight: 500;
+            margin-bottom: 0.5rem;
+            color: #1e4468;
+        }
+        .subtitle {
+            font-size: 1rem;
+            color: #475569;
+            margin-bottom: 1.8rem;
+            margin-top: -0.5rem;
+        }
+        .control-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 25px;
+            margin-top: 20px;
+        }
+        .control-item {
+            background: #f1f5f9;
+            border-radius: 20px;
+            padding: 15px 20px;
+        }
+        .control-item label {
+            display: block;
+            font-weight: 600;
+            color: #1e3a5f;
+            margin-bottom: 8px;
+            font-size: 0.95rem;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+        }
+        .slider-value {
+            float: right;
+            background: #cbd5e1;
+            padding: 2px 10px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: #0f172a;
+        }
+        input[type=range] {
+            width: 100%;
+            margin: 10px 0;
+            -webkit-appearance: none;
+            background: transparent;
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 8px;
+            background: #cbd5e1;
+            border-radius: 10px;
+            border: none;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 22px;
+            width: 22px;
+            border-radius: 50%;
+            background: #0b2b4f;
+            margin-top: -7px;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(0,30,60,0.3);
+        }
+        .btn-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin: 30px 0 10px 0;
+            align-items: center;
+        }
+        .btn {
+            padding: 12px 28px;
+            border: none;
+            border-radius: 40px;
+            font-weight: 600;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            border: 1px solid transparent;
+        }
+        .btn-primary {
+            background: #0b2b4f;
+            color: white;
+        }
+        .btn-primary:hover {
+            background: #123b66;
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px -5px #0b2b4f80;
+        }
+        .btn-success {
+            background: #0d9488;
+            color: white;
+        }
+        .btn-success:hover {
+            background: #14b8a6;
+            transform: translateY(-2px);
+        }
+        .btn-warning {
+            background: #b45309;
+            color: white;
+        }
+        .btn-warning:hover {
+            background: #c65f0e;
+            transform: translateY(-2px);
+        }
+        .insight-box {
+            background: #eef2ff;
+            border-left: 8px solid #3b82f6;
+            padding: 16px 24px;
+            border-radius: 18px;
+            margin: 25px 0 10px 0;
+            font-size: 1.05rem;
+            color: #1e293b;
+        }
+        .insight-box strong {
+            color: #1e3a8a;
+        }
+        .forecast-area {
+            background: #f1f5f9;
+            border-radius: 20px;
+            padding: 20px;
+            margin-top: 25px;
+        }
+        canvas {
+            max-height: 350px;
+            width: 100% !important;
+        }
+        .legend-note {
+            font-size: 0.9rem;
+            color: #475569;
+            margin-top: 10px;
+            font-style: italic;
+        }
+        .badge {
+            background: #0b2b4f;
+            color: white;
+            padding: 4px 10px;
+            border-radius: 50px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            display: inline-block;
+            margin-right: 8px;
+        }
+        footer {
+            text-align: center;
+            padding: 20px;
+            color: #94a3b8;
+            font-size: 0.9rem;
+            border-top: 1px dashed #cbd5e1;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>🏥 O Ritmo do Hospital</h1>
+    <p>Entendendo a ocupação de leitos no SUS através da análise de séries temporais</p>
+</header>
+
+<div class="container">
+
+    <!-- CARD 1: CENÁRIO -->
+    <div class="card">
+        <h2>📊 1. Cenário de Demanda</h2>
+        <div class="subtitle">Ajuste as características do movimento diário de pacientes.</div>
+        
+        <div class="control-grid">
+            <div class="control-item">
+                <label>📈 Tendência (sobrecarga do sistema) <span class="slider-value" id="trendVal">0.05</span></label>
+                <input type="range" min="-0.1" max="0.2" step="0.01" value="0.05" id="trend" class="slider">
+                <small style="color:#475569;">Aumento ou diminuição gradual da demanda ao longo do tempo.</small>
+            </div>
+            <div class="control-item">
+                <label>🔁 Sazonalidade (ritmo semanal) <span class="slider-value" id="seasonVal">5</span></label>
+                <input type="range" min="0" max="20" step="1" value="5" id="season" class="slider">
+                <small style="color:#475569;">Exemplo: fim de semana tem mais internações?</small>
+            </div>
+            <div class="control-item">
+                <label>🌊 Ruído (imprevisibilidade) <span class="slider-value" id="noiseVal">2</span></label>
+                <input type="range" min="0" max="10" step="0.5" value="2" id="noise" class="slider">
+                <small style="color:#475569;">Eventos aleatórios que dificultam a previsão.</small>
+            </div>
+        </div>
+
+        <div class="btn-group">
+            <button class="btn btn-primary" onclick="generateSeries()">🔄 Atualizar Cenário</button>
+        </div>
+        <p style="margin: 10px 0 0 0; color: #334155;"><span class="badge">📌</span> Cada vez que você ajusta os controles e clica em "Atualizar", um novo cenário de demanda é criado, simulando a realidade complexa de um hospital.</p>
+    </div>
+
+    <!-- CARD 2: VISUALIZAÇÃO + DECOMPOSIÇÃO -->
+    <div class="card">
+        <h2>📈 2. Série Temporal: Tempo de Permanência (LOS) Diário</h2>
+        <div class="subtitle">Média de dias que os pacientes passam internados, dia após dia.</div>
+        
+        <canvas id="chart"></canvas>
+        <p class="legend-note">▶ Linha sólida azul: Média diária de LOS observada. | ▶ Linha tracejada laranja: Previsão (quando ativada no Card 3).</p>
+
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; margin-top: 20px;">
+            <div>
+                <button class="btn btn-success" onclick="decompose()">🔍 Decompor a Série</button>
+            </div>
+            <div id="decompText" style="background: #e9eef3; padding: 8px 18px; border-radius: 40px; font-size: 0.95rem; color: #0b2b4f;">
+                Padrões ainda não identificados.
+            </div>
+        </div>
+        <div class="insight-box" id="insightPlaceholder1">
+            💡 <strong>Entendendo a decomposição:</strong> Uma série temporal é formada por <strong>Tendência</strong> (para onde os números estão indo?), <strong>Sazonalidade</strong> (padrões que se repetem) e <strong>Ruído</strong> (eventos aleatórios). Clique no botão acima para visualizar.
+        </div>
+    </div>
+
+    <!-- CARD 3: PREVISÃO E CONEXÃO COM PESQUISA -->
+    <div class="card">
+        <h2>🔮 3. Previsão de Demanda & Impacto na Gestão</h2>
+        <div class="subtitle">Como a estimativa do LOS futuro ajuda no modelo de otimização.</div>
+
+        <div class="btn-group">
+            <button class="btn btn-warning" onclick="forecast()">📉 Gerar Previsão (ARIMA / Suavização)</button>
+            <button class="btn btn-primary" onclick="resetForecast()">↩️ Mostrar Apenas Série Original</button>
+        </div>
+
+        <div class="forecast-area">
+            <h3 style="margin-top: 0;">⚙️ Conexão com a Pesquisa: "When Imperfection Outperforms Perfection"</h3>
+            <p style="margin-bottom: 0.5rem;">No trabalho original, usamos a previsão de LOS (como a gerada acima) para alimentar um algoritmo de otimização (NSGA-II).</p>
+            <p style="margin-bottom: 0;"><strong>Simulação agora:</strong> A linha tracejada no gráfico mostra uma <strong>previsão imperfeita</strong> da demanda futura. No trabalho, essa imperfeição, quando combinada com uma boa otimização, pode levar a decisões mais robustas – o "Imperfection Advantage".</p>
+        </div>
+
+        <div id="forecastText" style="background: #dff0d8; padding: 12px 18px; border-radius: 40px; margin-top: 15px; display: inline-block; color: #14532d; font-weight: 500;">
+            ⏳ Nenhuma previsão ativa.
+        </div>
+    </div>
+
+    <!-- CARD 4: PRÓXIMOS PASSOS -->
+    <div class="card" style="background: linear-gradient(145deg, #f0f7ff, #ffffff);">
+        <h2>🚀 4. Do Padrão à Decisão</h2>
+        <p style="font-size: 1.1rem;">A análise de séries temporais é o <strong>primeiro passo</strong> do pipeline. Ela revela a dinâmica da demanda. No trabalho de origem, essa informação (previsão de LOS) é passada para o otimizador NSGA-II, que decide como alocar os leitos de forma inteligente, priorizando pacientes críticos e maximizando a eficiência.</p>
+        <p style="background: white; padding: 15px 20px; border-radius: 18px; border: 1px solid #b9d5f0; margin-bottom: 0;">
+            <span class="badge">✅</span> <strong>Recapitulando a descoberta:</strong> Em cenários de extrema escassez (como o simulado com 3 leitos para 20 pacientes no trabalho original), a imperfeição da previsão (simulada aqui pelo ruído) pode criar um "efeito amortecedor" que, aos olhos do otimizador, resulta em um desempenho operacional <strong>melhor</strong> do que se tivéssemos uma previsão perfeita ("Oráculo"). Isso é o que no trabalho original é denominado de <strong>"Imperfection Advantage"</strong>.
+        </p>
+    </div>
+
+    <footer>
+        Demonstração interativa baseada no artigo: "When Imperfection Outperforms Perfection: A Hybrid ML-Optimization Framework for Hospital Bed Management Under Predictive Uncertainty" · Fonte: Dados SIH/SUS (Juiz de Fora, Brasil)
+    </footer>
+</div>
+
+<script>
+    let chart;
+    let historicalData = []; // Apenas dados históricos (120 pontos)
+    let forecastPoints = []; // Apenas pontos da previsão (para a linha laranja)
+
+    function generateSeries() {
+        let trend = parseFloat(document.getElementById('trend').value);
+        let season = parseFloat(document.getElementById('season').value);
+        let noise = parseFloat(document.getElementById('noise').value);
+
+        document.getElementById('trendVal').innerText = trend.toFixed(2);
+        document.getElementById('seasonVal').innerText = season;
+        document.getElementById('noiseVal').innerText = noise.toFixed(1);
+
+        // Gerar 120 pontos históricos
+        historicalData = [];
+        for (let i = 0; i < 120; i++) {
+            let value = 10 + trend * i + season * Math.sin(i * 0.2) + (Math.random() - 0.5) * noise;
+            value = Math.max(0.5, value);
+            historicalData.push(Number(value.toFixed(2)));
+        }
+
+        // Limpar previsão
+        forecastPoints = [];
+        document.getElementById('forecastText').innerHTML = '⏳ Nenhuma previsão ativa.';
+        renderChart();
+        
+        document.getElementById('decompText').innerHTML = 'Padrões ainda não identificados.';
+    }
+
+    function renderChart() {
+        const ctx = document.getElementById('chart').getContext('2d');
+        if (chart) chart.destroy();
+
+        // Preparar datasets
+        let datasets = [
+            {
+                label: 'LOS Observado (histórico)',
+                data: historicalData,
+                borderColor: '#0b2b4f',
+                backgroundColor: 'rgba(11, 43, 79, 0.05)',
+                borderWidth: 2.5,
+                pointRadius: 1.5,
+                pointHoverRadius: 6,
+                tension: 0.1,
+                fill: false
+            }
+        ];
+
+        // Se houver pontos de previsão, adicionar como linha separada
+        if (forecastPoints.length > 0) {
+            // Criar um array com null para os primeiros 120 pontos (histórico)
+            // e os valores previstos para os pontos seguintes
+            const forecastDisplayData = new Array(historicalData.length).fill(null);
+            // Adicionar os pontos previstos (começando no índice 120)
+            for (let i = 0; i < forecastPoints.length; i++) {
+                forecastDisplayData.push(forecastPoints[i]);
+            }
+            
+            datasets.push({
+                label: 'Previsão de LOS',
+                data: forecastDisplayData,
+                borderColor: '#b45309',
+                borderWidth: 3,
+                borderDash: [8, 5],
+                pointRadius: 0,
+                pointHoverRadius: 4,
+                tension: 0.1,
+                fill: false,
+                spanGaps: false // Não conectar sobre os nulls
+            });
+        }
+
+        // Criar labels para todos os pontos (histórico + previsão)
+        const totalPoints = historicalData.length + (forecastPoints.length > 0 ? forecastPoints.length : 0);
+        const labels = [];
+        for (let i = 0; i < totalPoints; i++) {
+            if (i < historicalData.length) {
+                labels.push(`Dia ${i+1}`);
+            } else {
+                labels.push(`Dia ${i+1} (prev)`);
+            }
+        }
+
+        chart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: datasets
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                plugins: {
+                    legend: { 
+                        display: true,
+                        position: 'top',
+                        labels: { usePointStyle: true, boxWidth: 8 }
+                    },
+                    tooltip: { mode: 'index', intersect: false }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        title: {
+                            display: true,
+                            text: 'Tempo de Permanência (dias)'
+                        }
+                    },
+                    x: {
+                        title: {
+                            display: true,
+                            text: 'Dias (sequência temporal)'
+                        },
+                        ticks: {
+                            maxTicksLimit: 20
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    function decompose() {
+        if (historicalData.length === 0) {
+            generateSeries();
+        }
+        
+        let trend = parseFloat(document.getElementById('trend').value);
+        let season = parseFloat(document.getElementById('season').value);
+        let noise = parseFloat(document.getElementById('noise').value);
+
+        let trendDesc = trend > 0.02 ? '📈 tendência de alta (sobrecarga crescente)' : (trend < -0.02 ? '📉 tendência de queda' : '➡️ tendência estável');
+        let seasonDesc = season > 8 ? 'forte sazonalidade' : (season > 3 ? 'média sazonalidade' : 'fraca sazonalidade');
+        let noiseDesc = noise > 5 ? 'alto ruído (imprevisibilidade)' : (noise > 2 ? 'ruído moderado' : 'baixo ruído');
+
+        document.getElementById('decompText').innerHTML = `✅ Decomposição: ${trendDesc} | 🔁 ${seasonDesc} | 🌊 ${noiseDesc}.`;
+
+        let insightDiv = document.getElementById('insightPlaceholder1');
+        insightDiv.innerHTML = `💡 <strong>Análise:</strong> Nesta série, a <strong>Tendência</strong> sugere um sistema com <strong>${trend > 0.01 ? 'demanda crescente' : 'demanda controlada'}</strong>. A <strong>Sazonalidade</strong> (${seasonDesc}) indica que há períodos previsíveis de maior movimento. O <strong>Ruído</strong> (${noiseDesc}) representa os eventos imprevistos que tornam a gestão tão desafiadora.`;
+    }
+
+    function forecast() {
+        if (historicalData.length === 0) {
+            generateSeries();
+        }
+
+        let forecastHorizon = 30; // prever 30 dias à frente
+        let trend = parseFloat(document.getElementById('trend').value);
+        let noise = parseFloat(document.getElementById('noise').value);
+        
+        // Pegar os últimos valores reais para basear a previsão
+        let lastValues = historicalData.slice(-10); // últimos 10 dias
+        let avgLast = lastValues.reduce((a, b) => a + b, 0) / lastValues.length;
+        
+        // Gerar pontos de previsão
+        forecastPoints = [];
+        for (let i = 0; i < forecastHorizon; i++) {
+            // Projeção baseada na média recente + tendência + ruído
+            let predicted = avgLast + (trend * (i + 1)) + (Math.random() - 0.5) * noise * 1.5;
+            predicted = Math.max(0.5, predicted);
+            forecastPoints.push(Number(predicted.toFixed(2)));
+        }
+
+        renderChart();
+        document.getElementById('forecastText').innerHTML = '🔮 Previsão ativa (linha laranja tracejada à direita). Ela simula o output de modelos como ARIMA ou Holt-Winters, que alimentam o otimizador.';
+    }
+
+    function resetForecast() {
+        forecastPoints = [];
+        renderChart();
+        document.getElementById('forecastText').innerHTML = '⏳ Nenhuma previsão ativa.';
+    }
+
+    // Inicializar
+    generateSeries();
+</script>
+
+</body>
+</html>
